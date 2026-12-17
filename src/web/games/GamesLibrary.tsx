@@ -167,11 +167,11 @@ function use_games_refresh() {
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 function LibraryPage({ library, settings }: { library: Games; settings: Record<string, unknown> }) {
-  const [remembered, set_remembered] = use_pref("x-media-tracker-games-filters", remembered_defaults, is_filters);
-  const [sort_key, set_sort_key] = use_pref<GameSortKey>("x-media-tracker-games-sort", "title", one_of(...game_sort_keys));
-  const [descending, set_descending] = use_pref("x-media-tracker-games-descending", false, is_boolean);
-  const [layout, set_layout] = use_pref<Layout>("x-media-tracker-games-layout", "covers", one_of("covers", "table"));
-  const [group_by, set_group_by] = use_pref<GroupKey>("x-media-tracker-games-group-by", "none", one_of(...group_keys));
+  const [remembered, set_remembered] = use_pref("x-games-games-filters", remembered_defaults, is_filters);
+  const [sort_key, set_sort_key] = use_pref<GameSortKey>("x-games-games-sort", "title", one_of(...game_sort_keys));
+  const [descending, set_descending] = use_pref("x-games-games-descending", false, is_boolean);
+  const [layout, set_layout] = use_pref<Layout>("x-games-games-layout", "covers", one_of("covers", "table"));
+  const [group_by, set_group_by] = use_pref<GroupKey>("x-games-games-group-by", "none", one_of(...group_keys));
   const { refresh, start: start_refresh } = use_games_refresh();
   const refreshing = refresh?.state === "running";
 

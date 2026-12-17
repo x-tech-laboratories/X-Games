@@ -11,7 +11,7 @@ import type { PageApi } from "@x-tech-laboratories/x-app/app/protocol";
 import type { LauncherMethods } from "../src/shared/this_computer.ts";
 import { bind_methods, open_store, type MediaMethods } from "../src/shared/store.ts";
 import { set_page_api } from "../src/web/api.ts";
-import { App } from "./media_pages.tsx";
+import { App } from "./games_pages.tsx";
 import { forget_page_plugins } from "../src/web/plugins.tsx";
 import { insert_games, type SampleGame } from "./games_sample.ts";
 
@@ -185,7 +185,7 @@ describe("game page", () => {
 describe("games settings", () => {
   it("signs in to the Epic Games Store from the code pasted and then offers to sign out", async () => {
     const store = fake_page();
-    store.set_setting("plugins", { "x-media-tracker.epic": { settings: { client_id: "launcher-id", client_secret: "launcher-secret" } } });
+    store.set_setting("plugins", { "x-games.epic": { settings: { client_id: "launcher-id", client_secret: "launcher-secret" } } });
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ access_token: "epic-access", refresh_token: "epic-refresh", displayName: "Player One" }), { status: 200 })));
     render(<App />);
     go("#/settings");
@@ -211,10 +211,10 @@ describe("games settings", () => {
     const dialog = screen.getByRole("dialog", { name: "RAWG" });
     const key = within(dialog).getByPlaceholderText("Paste your key") as HTMLInputElement;
     expect(key.type).toBe("password");
-    fireEvent.change(key, { target: { value: "rawg-key" } });
+    fireEvent.change(key, { target: { value: "rawg-k" } });
     await act(async () => void fireEvent.blur(key));
 
-    await waitFor(() => expect(store.export_settings(true).settings.plugins).toMatchObject({ "x-media-tracker.rawg": { settings: { api_key: "rawg-key" } } }));
+    await waitFor(() => expect(store.export_settings(true).settings.plugins).toMatchObject({ "x-games.rawg": { settings: { api_key: "rawg-k" } } }));
     expect(screen.getByRole("button", { name: "Open Wikidata" })).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
     expect(screen.getAllByText("No key").length).toBeGreaterThan(0);

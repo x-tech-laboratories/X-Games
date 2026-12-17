@@ -9,9 +9,9 @@ import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
 
 import { bind_methods, open_store, type MediaMethods } from "../src/shared/store.ts";
 import { set_page_api } from "../src/web/api.ts";
-import { App } from "./media_pages.tsx";
+import { App } from "./games_pages.tsx";
 import { forget_page_plugins } from "../src/web/plugins.tsx";
-import { seed_library } from "./library_sample.ts";
+import { seed_games } from "./games_sample.ts";
 
 // The page's calls answered by a real store on a throwaway database, as the desktop app would, which needs no sign-in.
 function fake_page(seed: (database: DatabaseSync) => void = () => undefined): MediaMethods {
@@ -45,150 +45,106 @@ afterEach(() => {
 });
 
 describe("sidebar", () => {
-  it("opens on the Library, lists each section's pages under it and History after, and marks the one shown", async () => {
+  it("opens on the library, lists Games and History, and marks the one shown", async () => {
     fake_page();
     render(<App />);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Library" })).toBeTruthy();
-    const tree = screen.getByRole("tree", { name: "Main" });
-    const sections = within(tree).getAllByRole("treeitem").filter((item) => item.getAttribute("aria-level") === "1");
-    expect(sections.map((item) => item.querySelector(".tree-label")!.textContent)).toEqual(["Movies & Series", "Books", "Games", "History"]);
-    const books = sections[1]!;
-    expect(within(books).getAllByRole("treeitem").map((item) => item.textContent)).toEqual(["Library", "Upcoming", "Goals & stats"]);
-    expect(sections[0]!.getAttribute("aria-selected")).toBe("true");
-
-    go("#/books/upcoming");
-    expect(await screen.findByRole("heading", { level: 1, name: "Upcoming" })).toBeTruthy();
-    expect(within(books).getAllByRole("treeitem")[1]!.getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByLabelText("Search your books and the catalogues, or paste a link or ISBN")).toBeTruthy();
-
-    go("#/library");
-    expect(await screen.findByRole("heading", { level: 1, name: "Library" })).toBeTruthy();
-    expect(sections[0]!.getAttribute("aria-selected")).toBe("true");
+    expect(await screen.findByRole("heading", { level: 1, name: "Games" })).toBeTruthy();
+    const sidebar = screen.getByRole("navigation", { name: "Main" });
+    const links = [...sidebar.querySelectorAll(".sidebar-links a")];
+    expect(links.map((link) => link.textContent)).toEqual(["Games", "History"]);
+    expect(links[0]!.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByLabelText("Search your games and the catalogues, or paste a link")).toBeTruthy();
 
     go("#/history");
     expect(await screen.findByRole("heading", { level: 1, name: "History" })).toBeTruthy();
-    expect(sections[3]!.getAttribute("aria-selected")).toBe("true");
+    expect(links[1]!.getAttribute("aria-current")).toBe("page");
   });
 });
 
 describe("search", () => {
   it("opens the results from the top bar and shows the library's matches", async () => {
-    fake_page(seed_library);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    fake_page(seed_games);
     render(<App />);
 
-    const box = await screen.findByLabelText("Search your library and the catalogues, or paste a link");
-    fireEvent.change(box, { target: { value: "dune" } });
+    const box = await screen.findByLabelText("Search your games and the catalogues, or paste a link");
+    fireEvent.change(box, { target: { value: "hades" } });
     fireEvent.keyDown(box, { key: "Enter" });
-    expect(window.location.hash).toBe("#/movies/search/dune");
-    go("#/movies/search/dune");
+    expect(window.location.hash).toBe("#/games/search/hades");
+    go("#/games/search/hades");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Search" })).toBeTruthy();
     const mine = screen.getByRole("heading", { name: "In your library" }).closest("section")!;
-    expect(within(mine).getByRole("link", { name: "Dune: Part Two" })).toBeTruthy();
-    expect(within(mine).queryByRole("link", { name: "Severance" })).toBeNull();
+    expect(await within(mine).findByRole("link", { name: "Hades" })).toBeTruthy();
+    expect(within(mine).queryByRole("link", { name: "Portal 2" })).toBeNull();
     expect(screen.getByRole("heading", { name: "From the catalogues" })).toBeTruthy();
-  });
-});
-
-describe("library page", () => {
-  it("shows every title and narrows by type and collection, each choice counting what it would leave", async () => {
-    fake_page((database) => seed_library(database, { groups: true }));
-    render(<App />);
-
-    expect(await screen.findByText("3 of 3 titles")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Severance" })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("radio", { name: "TV (2)" }));
-    expect(await screen.findByText("2 of 3 titles")).toBeTruthy();
-    const mood = screen.getByLabelText("Mood") as HTMLSelectElement;
-    expect([...mood.options].map((option) => option.text)).toEqual(["Any mood (2)", "None (1)", "Comfort (1)"]);
-
-    fireEvent.change(mood, { target: { value: "none" } });
-    expect(await screen.findByText("1 of 3 titles")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Breaking Bad" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Severance" })).toBeNull();
+    vi.unstubAllGlobals();
   });
 });
 
 describe("library table", () => {
-  it("shows the titles as table rows once Table is picked, and keeps the choice", async () => {
-    fake_page(seed_library);
+  it("shows the games as table rows once Table is picked, and keeps the choice", async () => {
+    fake_page(seed_games);
     render(<App />);
+    go("#/games/library");
 
     fireEvent.click(await screen.findByRole("radio", { name: "Table" }));
-    const table = await screen.findByRole("table", { name: "Titles" });
-    const row = within(table).getAllByRole("row").find((each) => each.textContent?.includes("Severance"))!;
-    expect(row.textContent).toContain("Watching");
-    expect(row.textContent).toContain("10/19");
-    expect(within(row).getByRole("link", { name: "Severance" }).getAttribute("href")).toBe("#/movies/title/tmdb%3A95396");
-    expect(window.localStorage.getItem("x-media-tracker-library-layout")).toContain("table");
+    const table = await screen.findByRole("table", { name: "Games" });
+    const row = within(table).getAllByRole("row").find((each) => each.textContent?.includes("Portal 2"))!;
+    expect(row.textContent).toContain("Finished");
+    expect(within(row).getByRole("link", { name: "Portal 2" }).getAttribute("href")).toBe("#/games/game/rawg%3Aportal-2");
+    expect(window.localStorage.getItem("x-games-games-layout")).toContain("table");
   });
 });
 
-describe("title page", () => {
-  it("shows a title's status and rating and changes its status", async () => {
-    const store = fake_page(seed_library);
+describe("game page", () => {
+  it("shows a game's status and changes it", async () => {
+    const store = fake_page(seed_games);
     render(<App />);
-    go("#/movies/title/tmdb%3A693134");
+    go("#/games/game/rawg%3Aouter-wilds");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Dune: Part Two" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Outer Wilds" })).toBeTruthy();
     const status = screen.getByRole("radiogroup", { name: "Status" });
-    expect(within(status).getByRole("radio", { name: "Watched" }).getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(within(status).getByRole("radio", { name: "Dropped" }));
-    await waitFor(() => expect(store.get_title("tmdb:693134")!.status).toBe("dropped"));
+    expect(within(status).getByRole("radio", { name: "Backlog" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(within(status).getByRole("radio", { name: "Wishlist" }));
+    await waitFor(() => expect(store.get_game("rawg:outer-wilds")!.status).toBe("wishlist"));
   });
 });
 
-describe("importing in settings", () => {
-  it("opens each source's own dialog, with its panel only while it is on", async () => {
+describe("plugins in settings", () => {
+  it("opens each plugin's own dialog, with its panel only while it is on", async () => {
     const store = fake_page();
     render(<App />);
     go("#/settings");
 
-    fireEvent.click(await screen.findByRole("button", { name: "Open Stremio" }));
-    const stremio = screen.getByRole("dialog", { name: "Stremio" });
-    expect(await within(stremio).findByRole("button", { name: "Sign in to Stremio" })).toHaveProperty("disabled", true);
-    expect(within(stremio).getByLabelText(/Stremio Web address/)).toBeTruthy();
-    expect(within(stremio).queryByRole("button", { name: "Save Trakt app" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Open Epic Games Store" }));
+    const epic = screen.getByRole("dialog", { name: "Epic Games Store" });
+    expect(await within(epic).findByLabelText("Epic sign-in code")).toBeTruthy();
 
     cleanup();
     forget_page_plugins();
-    store.set_setting("plugins", { "x-media-tracker.trakt": { enabled: false } });
+    store.set_setting("plugins", { "x-games.epic": { enabled: false } });
     render(<App />);
     go("#/settings");
-    fireEvent.click(await screen.findByRole("button", { name: "Open Trakt" }));
-    const trakt = screen.getByRole("dialog", { name: "Trakt" });
-    expect(within(trakt).getByText("Turn Trakt on to use it.")).toBeTruthy();
-    expect(within(trakt).queryByRole("button", { name: "Save Trakt app" })).toBeNull();
-  });
-
-  it("saves the Trakt app and offers to sign in once there is a Client ID", async () => {
-    const store = fake_page();
-    render(<App />);
-    go("#/settings");
-
-    fireEvent.click(await screen.findByRole("button", { name: "Open Trakt" }));
-    fireEvent.change(await screen.findByLabelText(/Client ID/), { target: { value: "client-id" } });
-    fireEvent.change(screen.getByLabelText(/Client Secret/), { target: { value: "client-secret" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save Trakt app" }));
-
-    expect(await screen.findByRole("button", { name: "Sign in to Trakt" })).toBeTruthy();
-    expect(store.get_trakt_status()).toMatchObject({ client_id: "client-id", has_client_secret: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Open Epic Games Store" }));
+    const off = screen.getByRole("dialog", { name: "Epic Games Store" });
+    expect(within(off).getByText("Turn Epic Games Store on to use it.")).toBeTruthy();
+    expect(within(off).queryByLabelText("Epic sign-in code")).toBeNull();
   });
 });
 
 describe("history page", () => {
-  it("lists the latest changes and brings a removed title back", async () => {
-    const store = fake_page(seed_library);
-    store.remove_title("tmdb:693134");
+  it("lists the latest changes and brings a removed game back", async () => {
+    const store = fake_page(seed_games);
+    store.remove_game("rawg:outer-wilds");
     render(<App />);
     go("#/history");
 
     const row = (await screen.findAllByRole("row")).find((each) => each.textContent?.includes("Deleted"))!;
-    expect(row.textContent).toContain("Dune: Part Two");
+    expect(row.textContent).toContain("Outer Wilds");
     fireEvent.click(within(row).getByRole("button", { name: "Bring back" }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Bring back" }));
-    await waitFor(() => expect(store.get_title("tmdb:693134")?.name).toBe("Dune: Part Two"));
+    await waitFor(() => expect(store.get_game("rawg:outer-wilds")?.title).toBe("Outer Wilds"));
   });
 });

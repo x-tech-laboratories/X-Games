@@ -93,7 +93,7 @@ export type Json = Record<string, unknown>;
 const timeout_in_milliseconds = 20_000;
 
 // Every catalogue asks callers to name themselves.
-export const user_agent = "X-Media-Tracker (https://github.com/x-tech-laboratories/X-Media-Tracker)";
+export const user_agent = "X-Games (https://github.com/x-tech-laboratories/X-Games)";
 
 // One answer that went well, failing in the catalogue's name and never repeating the address or its key.
 async function fetch_ok(fetcher: Fetch, service: string, address: string, init: RequestInit): Promise<Response> {

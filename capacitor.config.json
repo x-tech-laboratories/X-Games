@@ -1,6 +1,6 @@
 {
-  "appId": "com.xtechlaboratories.xmediatracker",
-  "appName": "X-Media-Tracker",
+  "appId": "com.xtechlaboratories.xgames",
+  "appName": "X-Games",
   "webDir": "out/android",
   "android": {
     "allowMixedContent": true

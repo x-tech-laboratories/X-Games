@@ -37,21 +37,19 @@ function setup() {
 }
 
 describe("kept covers", () => {
-  it("downloads a game's and a book's cover once and lists them for sync", async () => {
+  it("downloads a game's cover once and lists it for sync", async () => {
     const { database, store, asked, images, run, game } = setup();
     images.set("https://example.org/portal.jpg", "portal art");
-    images.set("https://example.org/dune.jpg", "dune art");
     database.prepare("INSERT INTO games_games (id, title, cover_url) VALUES ('rawg:portal', 'Portal', 'https://example.org/portal.jpg')").run();
-    database.prepare("INSERT INTO books_books (id, title, cover_url) VALUES ('openlibrary:dune', 'Dune', 'https://example.org/dune.jpg')").run();
 
-    expect(await run()).toBe(2);
+    expect(await run()).toBe(1);
     const name = await hash_bytes(new TextEncoder().encode("portal art"));
     expect(game("rawg:portal")).toMatchObject({ cover_file: name, cover_file_from: "https://example.org/portal.jpg" });
     expect(new TextDecoder().decode(await store.read(name))).toBe("portal art");
-    expect(referenced_covers(database).sort()).toEqual([name, await hash_bytes(new TextEncoder().encode("dune art"))].sort());
+    expect(referenced_covers(database)).toEqual([name]);
 
     expect(await run()).toBe(0);
-    expect(asked).toHaveLength(2);
+    expect(asked).toHaveLength(1);
   });
 
   it("takes the image again when the address changes, and keeps the old one when the new one fails", async () => {
@@ -85,19 +83,5 @@ describe("kept covers", () => {
     expect(stale_covers(database)).toEqual([]);
     await run();
     expect(asked).toEqual([]);
-  });
-
-  it("takes a title's poster at the kept size, and again when that size changes", async () => {
-    const { database, asked, images, run } = setup();
-    images.set("https://image.tmdb.org/t/p/w780/arrival.jpg", "w780 poster");
-    images.set("https://image.tmdb.org/t/p/original/arrival.jpg", "original poster");
-    database.prepare("INSERT INTO library_titles (id, tmdb_id, media_type, name, poster_path) VALUES ('tmdb:329865', '329865', 'movie', 'Arrival', '/arrival.jpg')").run();
-
-    await run();
-    database.prepare("INSERT INTO settings (key, value) VALUES ('library.saved_poster_size', '\"original\"')").run();
-    await run();
-
-    expect(asked).toEqual(["https://image.tmdb.org/t/p/w780/arrival.jpg", "https://image.tmdb.org/t/p/original/arrival.jpg"]);
-    expect(database.prepare("SELECT cover_file FROM library_titles").get()).toEqual({ cover_file: await hash_bytes(new TextEncoder().encode("original poster")) });
   });
 });

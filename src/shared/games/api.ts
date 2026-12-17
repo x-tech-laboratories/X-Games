@@ -344,7 +344,7 @@ export const games_api = {
   },
   export_games_json: {
     description:
-      "Gives Games whole as an X-Media-Tracker export: every game with its status, rating, review, notes, owned platforms and stores, edition, playtime and ids, and the collections, " +
+      "Gives Games whole as an X-Games export: every game with its status, rating, review, notes, owned platforms and stores, edition, playtime and ids, and the collections, " +
       "each as a list of rows under tables. import_games_file reads it back.",
     params: [],
   },

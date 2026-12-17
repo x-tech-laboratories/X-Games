@@ -15,6 +15,7 @@ import { grid_size_shown } from "../../shared/media_grid_shown.ts";
 import { calls, use_data } from "../api.ts";
 import type { FeatureSettingsProps } from "../features.tsx";
 import { PluginRows } from "../plugins.tsx";
+import { automatic_imports_section } from "../sources/SourceSettings.tsx";
 import { transfer_section } from "../transfer.tsx";
 import { game_merge } from "./merge.tsx";
 import {
@@ -233,7 +234,8 @@ export function game_settings(props: FeatureSettingsProps): SettingsSection[] {
       hint: "A game's page has a button to start it in each launcher turned on here that knows the game. It starts the game on the computer the page is open on, so it is left out on a phone.",
       content: <LauncherSettings {...props} />,
     },
-    { id: "game-stores", heading: "Stores", hint: "The stores whose libraries come in, adding games and merging ones already here; one set to import automatically runs on the schedule under Movies & Series → Automatic imports.", content: <PluginRows manifests={game_store_manifests} {...props} /> },
+    { id: "game-stores", heading: "Stores", hint: "The stores whose libraries come in, adding games and merging ones already here; one set to import automatically runs on the schedule under Automatic imports below.", content: <PluginRows manifests={game_store_manifests} {...props} /> },
+    automatic_imports_section(props),
     transfer_section({
       name: "games",
       noun: "game",

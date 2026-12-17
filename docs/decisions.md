@@ -1,7 +1,25 @@
 # Decisions
 
-What has been decided about X-Media-Tracker, why, and what was ruled out. A decision changes only by a new entry that
-says what replaced it and why.
+What has been decided about X-Games, why, and what was ruled out. A decision changes only by a new entry that says what
+replaced it and why. The entries after the first, up to the ports, were made while X-Games was the Games feature of
+X-Media-Tracker, and are kept as they were.
+
+## X-Games is split out of X-Media-Tracker
+
+Done 2026-12-17, as the entries below decided. X-Games is X-Media-Tracker's history filtered by `git filter-repo` to
+the files Games and the app shell use, then cut down to Games alone: id `x-games`, name X-Games, env prefix `X_GAMES`,
+server port 7820 and sync port 27821, tokens starting `xg_`, database `games.db` with backups named `games-<time>.db`.
+The Games tables keep their `games_` names and their migrations as released.
+
+The sources schedule stays: the Steam, itch.io and Epic Games Store importers run on it, so it now runs only the game
+stores, and its Automatic imports section sits under Settings → Games. The desktop keeps reading this computer's Steam
+categories and Lutris games through its `steam_files` and `launchers` tables.
+
+A library moves across once, by hand: exported from X-Media-Tracker's Games and imported here. So the Games import reads
+an export whose envelope says `app: "x-media-tracker"` as well as its own `x-games`. Settings are set again by hand.
+
+**Ruled out.** Dropping the sources schedule with Trakt and Stremio, as X-Books could, which would stop the stores'
+automatic imports.
 
 ## X-Media-Tracker splits into X-Movies, X-Books and X-Games
 
@@ -79,3 +97,28 @@ Decided 2026-12-14, the user's choice. X-Books serves on 7810 with its desktop s
 next free ones. `xb` would read as Books but is X-Backups' prefix.
 
 **Ruled out.** `xb` for X-Books.
+
+## X-Games' Android id, icon, category and plugins
+
+Decided 2026-12-17, following X-Books' choices. The Android and Electron app id is `com.xtechlaboratories.xgames`,
+after X-Media-Tracker's pattern; it cannot change once an APK is signed. The icon is a game controller cut out of the
+X-Tech hexagon, as X-Books' open book is. The desktop category is Utility, as X-Books'. A plugin in the plugins folder
+loads only when its manifest names `x-games`; one written for X-Media-Tracker needs its app changed.
+
+**Why Utility.** X-Games keeps a list of games and starts them in their launchers; it is not itself a game, and the
+Game category would file it among the games in a desktop's menu.
+
+**Ruled out.** Loading plugins that name `x-media-tracker` as well. The category Game.
+
+## Sync over X-App's libp2p sync, one owner, sync port 27821
+
+Decided 2026-12-17, following X-App 0.188 and later. X-Games starts on X-App's js-libp2p sync: devices link once by
+comparing a code shown on both, find each other by mDNS, and sync on port 27821, TCP for computers and UDP for phones.
+The server keeps port 7820. An install has one owner who signs in with a password alone; there are no other users or
+roles. On NixOS the module's `syncPort` defaults to 27821 and `openFirewall` opens it on TCP and UDP.
+
+**Why.** X-App moved every app to libp2p and one owner per install, and keeps sync ports from 10000 to 32767, so the
+7821 chosen above moved up by 20000 as every app's did. Old and new versions do not sync with each other, so every
+device is updated together.
+
+**Ruled out.** The peer port 7821, which X-App's checks refuse.

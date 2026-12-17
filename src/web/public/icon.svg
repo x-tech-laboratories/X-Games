@@ -1,18 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- A clapperboard cut out of the X-Tech hexagon, at the same margin as the X-Tech icon. -->
-  <title>X-Media-Tracker</title>
+  <!-- A game controller cut out of the X-Tech hexagon, at the same margin as the X-Tech icon. -->
+  <title>X-Games</title>
   <mask id="cut">
     <rect width="64" height="64" fill="#fff"/>
-    <g fill="#000">
-      <rect x="18" y="30" width="28" height="15" rx="1.8"/>
-      <g transform="rotate(-14 18 27)">
-        <rect x="18" y="22.5" width="28" height="5" rx="1"/>
-      </g>
-    </g>
-    <g fill="#fff" transform="rotate(-14 18 27)">
-      <path d="M25 22.5h3.2l-3 5H22Z"/>
-      <path d="M33 22.5h3.2l-3 5H30Z"/>
-      <path d="M41 22.5h3.2l-3 5H38Z"/>
+    <path fill="#000" d="M23 23.5H41C45 23.5 47.4 26 48 29.5L49.6 38.6C50.1 41.8 47 43.6 44.6 41.6L40.6 37.6H23.4L19.4 41.6C17 43.6 13.9 41.8 14.4 38.6L16 29.5C16.6 26 19 23.5 23 23.5Z"/>
+    <g fill="#fff">
+      <rect x="21.7" y="26.6" width="2.8" height="8.4" rx="0.6"/>
+      <rect x="18.9" y="29.4" width="8.4" height="2.8" rx="0.6"/>
+      <circle cx="41.4" cy="28.6" r="1.9"/>
+      <circle cx="37.6" cy="32.4" r="1.9"/>
     </g>
   </mask>
   <path fill="#0088ff" mask="url(#cut)" d="M63 32 47.5 58.847 16.5 58.847 1 32 16.5 5.153 47.5 5.153Z"/>

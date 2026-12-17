@@ -1,4 +1,4 @@
-// The real X-Media-Tracker server on a throwaway folder, its schedules off, for the tests that reach it over HTTP.
+// The real X-Games server on a throwaway folder, its schedules off, for the tests that reach it over HTTP.
 
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -13,7 +13,7 @@ import { vi } from "vitest";
 import { media_services } from "../src/server/services.ts";
 import { app } from "../src/shared/store.ts";
 
-// The made-up password of the throwaway admin, root.
+// The made-up password of the throwaway owner, root.
 export const admin_password = "a long enough password";
 
 // A port nothing listens on, since the server's config takes no port 0.
@@ -25,20 +25,20 @@ async function free_port(): Promise<number> {
   return port;
 }
 
-export interface MediaServer extends RunningServer {
+export interface GamesServer extends RunningServer {
   // The folder holding the config, the data folder (data/) and the backups.
   folder: string;
-  // A token of root's own, for a device signed in once.
+  // A token of the owner's own, for a device signed in once.
   token: string;
 }
 
-export async function start_media_server(options: { web_folder?: string; plugins_folder?: string } = {}): Promise<MediaServer> {
-  const folder = mkdtempSync(join(tmpdir(), "x-media-tracker-server-"));
+export async function start_games_server(options: { web_folder?: string; plugins_folder?: string } = {}): Promise<GamesServer> {
+  const folder = mkdtempSync(join(tmpdir(), "x-games-server-"));
   const config = join(folder, "config.json");
   writeFileSync(config, JSON.stringify({
-    database: join(folder, "data", "media.db"),
+    database: join(folder, "data", "games.db"),
     backups_folder: join(folder, "backups"),
-    sync_address: "https://media.example.org/api/",
+    sync_address: "https://games.example.org/api/",
     ...(options.plugins_folder ? { plugins_folder: options.plugins_folder } : {}),
   }));
   const accounts_file = join(folder, "password.hash");
@@ -47,9 +47,9 @@ export async function start_media_server(options: { web_folder?: string; plugins
   const running = await run_server(app, {
     web_folder: pathToFileURL(options.web_folder ?? join(folder, "web")),
     argv: ["--port", String(await free_port()), "--host", "127.0.0.1"],
-    env: { X_MEDIA_TRACKER_CONFIG: config, X_MEDIA_TRACKER_PASSWORD_HASH_FILE: accounts_file, X_MEDIA_TRACKER_DECLARED_FILE: "" },
+    env: { X_GAMES_CONFIG: config, X_GAMES_PASSWORD_HASH_FILE: accounts_file, X_GAMES_DECLARED_FILE: "" },
     services: media_services({ schedules: false }),
   });
-  const login = await running.server.inject({ method: "POST", url: "/api/login", payload: { name: "root", password: admin_password, device: "tests" } });
+  const login = await running.server.inject({ method: "POST", url: "/api/login", payload: { password: admin_password, device: "tests" } });
   return { ...running, folder, token: (login.json() as { token: string }).token };
 }
