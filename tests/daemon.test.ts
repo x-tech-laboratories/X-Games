@@ -30,7 +30,7 @@ const real_home = process.env.HOME;
 
 // The home folder is the throwaway one too, so the Steam and Lutris readers never see this computer's own.
 beforeEach(() => {
-  folder = mkdtempSync(join(tmpdir(), "x-media-tracker-daemon-"));
+  folder = mkdtempSync(join(tmpdir(), "x-games-daemon-"));
   socket_path = join(folder, "daemon.sock");
   process.env.HOME = folder;
 });
@@ -44,7 +44,7 @@ afterEach(async () => {
 // A daemon on a throwaway database and socket, with no schedules reaching the network and a free port for other devices.
 async function start(options: Partial<DaemonOptions> & { schedules?: boolean } = {}): Promise<Daemon> {
   const { schedules = false, ...rest } = options;
-  const daemon = await start_daemon(app, { database_path: join(folder, "media.db"), socket_path, on_stopped: () => undefined, default_peer_port: 0, declared_file: join(folder, "declared.json"), services: daemon_services({ schedules }), ...rest });
+  const daemon = await start_daemon(app, { database_path: join(folder, "games.db"), socket_path, on_stopped: () => undefined, default_peer_port: 0, declared_file: join(folder, "declared.json"), services: daemon_services({ schedules }), ...rest });
   running.push(daemon!);
   return daemon!;
 }
@@ -119,9 +119,9 @@ describe("daemon", { timeout: 120_000 }, () => {
   it("answers the page's calls on its socket, as the server does", async () => {
     await start();
 
-    await call_daemon(socket_path, "/api/call/save_collection_group", [{ name: "Mood" }]);
+    await call_daemon(socket_path, "/api/call/save_game_collection", [{ name: "Couch co-op" }]);
 
-    expect(await call_daemon(socket_path, "/api/call/list_library", [])).toMatchObject({ groups: [expect.objectContaining({ name: "Mood" })] });
+    expect(await call_daemon(socket_path, "/api/call/list_games", [])).toMatchObject({ collections: [expect.objectContaining({ name: "Couch co-op" })] });
   });
 
   it("takes a call's arguments by name too, and refuses a body that is neither a list nor an object", async () => {
@@ -130,7 +130,7 @@ describe("daemon", { timeout: 120_000 }, () => {
     await call_daemon(socket_path, "/api/call/set_setting", { key: "history_days", value: 30 } as never);
 
     expect(await call_daemon(socket_path, "/api/call/get_settings", [])).toMatchObject({ history_days: 30 });
-    await expect(call_daemon(socket_path, "/api/call/list_library", 5 as never)).rejects.toThrow("send the arguments as a JSON list or object");
+    await expect(call_daemon(socket_path, "/api/call/list_games", 5 as never)).rejects.toThrow("send the arguments as a JSON list or object");
     await expect(call_daemon(socket_path, "/api/call/set_setting", { key: 5 } as never)).rejects.toThrow();
   });
 
@@ -174,7 +174,7 @@ describe("daemon", { timeout: 120_000 }, () => {
   it("leaves a second daemon on the same database out, since the first already answers", async () => {
     await start();
 
-    expect(await start_daemon(app, { database_path: join(folder, "media.db"), socket_path, on_stopped: () => undefined, declared_file: join(folder, "declared.json"), services: daemon_services({ schedules: false }) })).toBeNull();
+    expect(await start_daemon(app, { database_path: join(folder, "games.db"), socket_path, on_stopped: () => undefined, declared_file: join(folder, "declared.json"), services: daemon_services({ schedules: false }) })).toBeNull();
   });
 
   it("runs its schedules, stops when asked, and only once", async () => {
@@ -200,7 +200,7 @@ describe("daemon", { timeout: 120_000 }, () => {
   });
 
   it("runs as a program of its own, as the window starts it", async () => {
-    const program = spawn(process.execPath, ["src/daemon/main.ts"], { env: { ...process.env, X_MEDIA_TRACKER_DB: join(folder, "media.db"), X_MEDIA_TRACKER_SOCKET: socket_path }, stdio: ["ignore", "ignore", "pipe"] });
+    const program = spawn(process.execPath, ["src/daemon/main.ts"], { env: { ...process.env, X_GAMES_DB: join(folder, "games.db"), X_GAMES_SOCKET: socket_path }, stdio: ["ignore", "ignore", "pipe"] });
     // What the daemon wrote to stderr, so a stop that goes wrong says why.
     let errors = "";
     program.stderr.on("data", (chunk: Buffer) => (errors += chunk.toString()));

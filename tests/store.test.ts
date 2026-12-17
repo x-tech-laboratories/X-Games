@@ -14,9 +14,9 @@ describe("store", () => {
   it("records each feature's schema version and opens again without redoing a step", () => {
     const database = open_database();
     open_store(database);
-    const versions = database.prepare("SELECT owner, version FROM schema_versions WHERE owner IN ('settings', 'library') ORDER BY owner").all().map((row) => ({ ...row }));
+    const versions = database.prepare("SELECT owner, version FROM schema_versions WHERE owner IN ('settings', 'games') ORDER BY owner").all().map((row) => ({ ...row }));
     expect(versions).toEqual([
-      { owner: "library", version: 4 },
+      { owner: "games", version: 12 },
       { owner: "settings", version: 1 },
     ]);
   });
@@ -25,7 +25,7 @@ describe("store", () => {
     expect(needs_upgrade(new DatabaseSync(":memory:"))).toBe(false);
     const database = open_database();
     expect(needs_upgrade(database)).toBe(false);
-    database.prepare("UPDATE schema_versions SET version = version - 1 WHERE owner = 'library'").run();
+    database.prepare("UPDATE schema_versions SET version = version - 1 WHERE owner = 'games'").run();
     expect(needs_upgrade(database)).toBe(true);
   });
 
@@ -34,9 +34,9 @@ describe("store", () => {
     expect(fresh.get_settings()).toEqual(setting_defaults);
     const database = open_database();
     const bound = bind_methods(() => database, () => undefined);
-    bound.set_setting("library.poster_size", "w500");
-    bound.set_setting("library.hidden_genres", ["Drama"]);
-    expect(bound.get_settings()).toEqual({ ...setting_defaults, "library.poster_size": "w500", "library.hidden_genres": ["Drama"] });
+    bound.set_setting("games.grid_size", "large");
+    bound.set_setting("sources.auto_import_hours", 12);
+    expect(bound.get_settings()).toEqual({ ...setting_defaults, "games.grid_size": "large", "sources.auto_import_hours": 12 });
   });
 
   it("announces writes and not reads", () => {
@@ -44,11 +44,11 @@ describe("store", () => {
     const on_change = vi.fn();
     const bound = bind_methods(() => database, on_change);
     bound.get_settings();
-    bound.list_library();
+    bound.list_games();
     expect(on_change).not.toHaveBeenCalled();
-    bound.save_collection_group({ name: "Mood" });
+    bound.save_game_collection({ name: "Couch co-op" });
     expect(on_change).toHaveBeenCalledOnce();
-    expect(is_read_only("search_tmdb")).toBe(true);
-    expect(is_read_only("add_title")).toBe(false);
+    expect(is_read_only("search_games")).toBe(true);
+    expect(is_read_only("add_game")).toBe(false);
   });
 });

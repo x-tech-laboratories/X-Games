@@ -1,4 +1,4 @@
-// Every change to the things a person keeps, such as a title with its watched episodes, a book with its reads or a collection, kept as
+// Every change to the things a person keeps, such as a game with its collections, or a collection itself, kept as
 // versions through X-App's item history: any version can be restored, and a deleted item brought back. The versions sync.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -12,73 +12,8 @@ export type { ItemChange, Snapshot } from "@x-tech-laboratories/x-app/app/item_h
 // ── Items ────────────────────────────────────────────────────────────────────
 
 const first = (snapshot: Snapshot, table: string) => snapshot[table]?.[0];
-const count = (snapshot: Snapshot, table: string, word: string) => {
-  const total = snapshot[table]?.length ?? 0;
-  return `${total} ${word}${total === 1 ? "" : "s"}`;
-};
 
 export const item_kinds: ItemKind[] = [
-  {
-    kind: "title",
-    label: "Title",
-    item_table: "library_titles",
-    levels: [
-      { table: "library_titles", column: "id" },
-      { table: "library_episodes", column: "title_id" },
-      { table: "library_title_collections", column: "title_id" },
-    ],
-    watches: [
-      { table: "library_titles", item_columns: ["id"] },
-      { table: "library_episodes", item_columns: ["title_id"] },
-      { table: "library_title_collections", item_columns: ["title_id"] },
-    ],
-    name_of: (snapshot) => String(first(snapshot, "library_titles")?.name ?? "Title"),
-    summary: (snapshot) => {
-      const title = first(snapshot, "library_titles");
-      if (!title) return "";
-      return title.media_type === "show" ? `${String(title.status)}, ${count(snapshot, "library_episodes", "episode")} watched` : String(title.status);
-    },
-  },
-  {
-    kind: "collection",
-    label: "Collection",
-    item_table: "library_collections",
-    levels: [{ table: "library_collections", column: "id" }],
-    watches: [{ table: "library_collections", item_columns: ["id"] }],
-    name_of: (snapshot) => String(first(snapshot, "library_collections")?.name ?? "Collection"),
-    summary: () => "",
-  },
-  {
-    kind: "book",
-    label: "Book",
-    item_table: "books_books",
-    levels: [
-      { table: "books_books", column: "id" },
-      { table: "books_reads", column: "book_id" },
-      { table: "books_journal", column: "book_id" },
-      { table: "books_book_collections", column: "book_id" },
-    ],
-    watches: [
-      { table: "books_books", item_columns: ["id"] },
-      { table: "books_reads", item_columns: ["book_id"] },
-      { table: "books_journal", item_columns: ["book_id"] },
-      { table: "books_book_collections", item_columns: ["book_id"] },
-    ],
-    name_of: (snapshot) => String(first(snapshot, "books_books")?.title ?? "Book"),
-    summary: (snapshot) => {
-      const book = first(snapshot, "books_books");
-      return book ? `${String(book.status).replace(/_/g, " ")}, ${count(snapshot, "books_reads", "read")}` : "";
-    },
-  },
-  {
-    kind: "book_collection",
-    label: "Book collection",
-    item_table: "books_collections",
-    levels: [{ table: "books_collections", column: "id" }],
-    watches: [{ table: "books_collections", item_columns: ["id"] }],
-    name_of: (snapshot) => String(first(snapshot, "books_collections")?.name ?? "Book collection"),
-    summary: () => "",
-  },
   {
     kind: "game",
     label: "Game",
@@ -102,15 +37,6 @@ export const item_kinds: ItemKind[] = [
     watches: [{ table: "games_collections", item_columns: ["id"] }],
     name_of: (snapshot) => String(first(snapshot, "games_collections")?.name ?? "Game collection"),
     summary: () => "",
-  },
-  {
-    kind: "follow",
-    label: "Follow",
-    item_table: "books_follows",
-    levels: [{ table: "books_follows", column: "id" }],
-    watches: [{ table: "books_follows", item_columns: ["id"] }],
-    name_of: (snapshot) => String(first(snapshot, "books_follows")?.name ?? "Follow"),
-    summary: (snapshot) => String(first(snapshot, "books_follows")?.kind ?? ""),
   },
 ];
 

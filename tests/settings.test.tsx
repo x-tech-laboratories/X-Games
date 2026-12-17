@@ -7,7 +7,7 @@ import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
 
 import { method_names, setting_defaults, type MediaMethods } from "../src/shared/store.ts";
 import { set_page_api } from "../src/web/api.ts";
-import { SettingsView } from "./media_pages.tsx";
+import { SettingsView } from "./games_pages.tsx";
 import { forget_page_plugins } from "../src/web/plugins.tsx";
 
 // A server with no plugins folder has no list of its plugins.
@@ -24,7 +24,7 @@ function fake_calls(saved: Record<string, unknown>): Client<MediaMethods> {
     // Every call but the ones a test needs fails, as a page with no data behind it would.
     ...Object.fromEntries(method_names.map((name) => [name, vi.fn(async () => Promise.reject(new Error(`no ${name} here`)))])),
     get_settings: vi.fn(async () => ({ ...setting_defaults, ...saved })),
-    list_library: vi.fn(async () => ({ titles: [], collections: [], groups: [] })),
+    list_games: vi.fn(async () => ({ games: [], collections: [], statuses: [] })),
     set_setting: vi.fn(async (key: string, value: unknown) => {
       saved[key] = value;
     }),
@@ -41,27 +41,29 @@ describe("settings", () => {
     expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toContainEqual(expect.stringContaining("api/plugins/index.json"));
   });
 
-  it("shows the library's settings with their defaults and saves a change", async () => {
-    const calls = fake_calls({ "library.poster_size": "w500" });
+  it("shows the games' settings with their saved values and saves a change", async () => {
+    const calls = fake_calls({ "games.grid_size": "small" });
     set_page_api({ host: "web", calls, device: null, backups: null, file_src: async () => "", on_change: () => () => undefined });
     render(<SettingsView />);
 
-    expect(((await screen.findByLabelText("Poster size")) as HTMLSelectElement).value).toBe("w500");
-    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Status for new titles" })).getByRole("radio", { name: "Watching" }));
-    await waitFor(() => expect(calls.set_setting).toHaveBeenCalledWith("library.default_status", "watching"));
+    await screen.findAllByRole("radiogroup", { name: "Grid size" });
+    const size = within(document.getElementById("settings-games-view")!).getByRole("radiogroup", { name: "Grid size" });
+    expect(within(size).getByRole("radio", { name: "Small" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(within(size).getByRole("radio", { name: "Large" }));
+    await waitFor(() => expect(calls.set_setting).toHaveBeenCalledWith("games.grid_size", "large"));
 
-    const tmdb_row = screen.getByRole("button", { name: "Open TMDB" }).closest(".setting-row") as HTMLElement;
-    expect(within(tmdb_row).getByText("No key")).toBeTruthy();
-    fireEvent.click(within(tmdb_row).getByRole("button", { name: "Open TMDB" }));
-    const dialog = screen.getByRole("dialog", { name: "TMDB" });
+    const rawg_row = (await screen.findByRole("button", { name: "Open RAWG" })).closest(".setting-row") as HTMLElement;
+    expect(within(rawg_row).getByText("No key")).toBeTruthy();
+    fireEvent.click(within(rawg_row).getByRole("button", { name: "Open RAWG" }));
+    const dialog = screen.getByRole("dialog", { name: "RAWG" });
     const key = within(dialog).getByPlaceholderText("Paste your key") as HTMLInputElement;
     expect(key.type).toBe("password");
     fireEvent.change(key, { target: { value: "a-key" } });
     fireEvent.blur(key);
-    await waitFor(() => expect(calls.set_setting).toHaveBeenCalledWith("plugins", expect.objectContaining({ "x-media-tracker.tmdb": expect.objectContaining({ settings: { api_key: "a-key" } }) })));
+    await waitFor(() => expect(calls.set_setting).toHaveBeenCalledWith("plugins", expect.objectContaining({ "x-games.rawg": expect.objectContaining({ settings: { api_key: "a-key" } }) })));
     expect(screen.queryByText("Sync")).toBeNull();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
-    expect(screen.queryByRole("dialog", { name: "TMDB" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "RAWG" })).toBeNull();
   });
 });

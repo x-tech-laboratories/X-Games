@@ -7,29 +7,33 @@ import { csv_records, write_csv_records } from "@x-tech-laboratories/x-app/csv";
 
 // ── Shapes ───────────────────────────────────────────────────────────────────
 
-export type TransferKind = "movies" | "books" | "games" | "settings";
+export type TransferKind = "games" | "settings";
 
 export type ColumnKind = "text" | "number" | "nullable_number" | "boolean";
 
 export type Row = Record<string, unknown>;
 
-// A table as it travels: its name in the file, such as "titles", and its columns with the type each holds.
+// A table as it travels: its name in the file, such as "games", and its columns with the type each holds.
 export interface TransferTable {
   name: string;
   columns: Record<string, ColumnKind>;
-  // The table an import cannot do without, such as the titles.
+  // The table an import cannot do without, such as the games.
   required?: boolean;
 }
 
+// The app an export is written by; X-Media-Tracker's Games exports are read too, for the move into X-Games.
+export const transfer_app = "x-games";
+const read_apps: readonly string[] = [transfer_app, "x-media-tracker"];
+
 export interface TransferFile {
-  app: "x-media-tracker";
+  app: string;
   kind: TransferKind;
   version: 1;
   exported_at: string;
   tables: Record<string, Row[]>;
 }
 
-// What the page sends: a JSON export, or CSV files by name, such as { "titles.csv": "id,name\r\n…" }.
+// What the page sends: a JSON export, or CSV files by name, such as { "games.csv": "id,title\r\n…" }.
 export type TransferInput = { json: unknown } | { csv: Record<string, string> };
 
 // An item tracked here that the file says other things of, for the page to settle in the merge window.
@@ -55,10 +59,10 @@ function pick_columns(tables: TransferTable[], rows: Record<string, Row[]>): Rec
 }
 
 export function transfer_file(kind: TransferKind, tables: TransferTable[], rows: Record<string, Row[]>, now = new Date()): TransferFile {
-  return { app: "x-media-tracker", kind, version: 1, exported_at: now.toISOString(), tables: pick_columns(tables, rows) };
+  return { app: transfer_app, kind, version: 1, exported_at: now.toISOString(), tables: pick_columns(tables, rows) };
 }
 
-// One CSV file per table, such as titles.csv, a true or false written as 1 or 0.
+// One CSV file per table, such as games.csv, a true or false written as 1 or 0.
 export function transfer_csv(tables: TransferTable[], rows: Record<string, Row[]>): Record<string, string> {
   return Object.fromEntries(
     tables.map((table) => {
@@ -90,7 +94,7 @@ function value_of(value: unknown, kind: ColumnKind, where: string): unknown {
   return value;
 }
 
-// A CSV file's name without its folder or case, so "export/Titles.csv" is titles.csv.
+// A CSV file's name without its folder or case, so "export/Games.csv" is games.csv.
 function file_key(name: string): string {
   return name.split("/").at(-1)!.toLowerCase();
 }
@@ -105,7 +109,7 @@ function read_json(kind: TransferKind, json: unknown): Record<string, unknown> {
     }
   }
   const envelope = (file ?? {}) as Partial<TransferFile>;
-  if (envelope.app !== "x-media-tracker" || typeof envelope.tables !== "object" || envelope.tables === null) throw new Error("That file is not an X-Media-Tracker export.");
+  if (!read_apps.includes(String(envelope.app)) || typeof envelope.tables !== "object" || envelope.tables === null) throw new Error("That file is not an X-Games export.");
   if (envelope.kind !== kind) throw new Error(`That file is an export of ${String(envelope.kind)}, not of ${kind}.`);
   return envelope.tables as Record<string, unknown>;
 }

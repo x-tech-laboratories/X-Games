@@ -127,7 +127,7 @@ function open_methods(games: SampleGame[] = []) {
 // Sets catalogue plugins' settings, such as { rawg: { api_key: "rawg-key" } }, leaving the others' as they were.
 function set_plugin_settings(methods: ReturnType<typeof open_methods>, settings: Record<string, Record<string, string | boolean>>): void {
   const records = (methods.get_settings().plugins ?? {}) as Record<string, { settings?: Record<string, string | boolean> }>;
-  for (const [id, values] of Object.entries(settings)) records[`x-media-tracker.${id}`] = { ...records[`x-media-tracker.${id}`], settings: { ...records[`x-media-tracker.${id}`]?.settings, ...values } };
+  for (const [id, values] of Object.entries(settings)) records[`x-games.${id}`] = { ...records[`x-games.${id}`], settings: { ...records[`x-games.${id}`]?.settings, ...values } };
   methods.set_setting("plugins", records);
 }
 
@@ -466,7 +466,7 @@ describe("itch.io", () => {
 
   it("refuses to import while its plugin is off", async () => {
     const methods = with_key();
-    methods.set_setting("plugins", { ...(methods.get_settings().plugins as object), "x-media-tracker.itchio": { enabled: false, settings: { api_key: "itch-key" } } });
+    methods.set_setting("plugins", { ...(methods.get_settings().plugins as object), "x-games.itchio": { enabled: false, settings: { api_key: "itch-key" } } });
     await expect(methods.import_itchio_library()).rejects.toThrow("The itch.io plugin is off");
   });
 
@@ -745,7 +745,7 @@ describe("the IGDB export import", () => {
 
   it("refuses while the IGDB plugin is off", () => {
     const methods = open_methods();
-    methods.set_setting("plugins", { "x-media-tracker.igdb": { enabled: false } });
+    methods.set_setting("plugins", { "x-games.igdb": { enabled: false } });
     expect(() => methods.import_igdb_export(page)).toThrow("The IGDB plugin is off");
   });
 });
@@ -875,14 +875,14 @@ describe("catalogue plugins", () => {
     expect(settings["games.igdb_client_id"]).toBeUndefined();
     expect(settings["games.thegamesdb_api_key"]).toBeUndefined();
     expect(methods.export_settings(true).settings.plugins).toMatchObject({
-      "x-media-tracker.rawg": { settings: { api_key: "rawg-key" } },
-      "x-media-tracker.igdb": { settings: { client_id: "twitch-app" } },
-      "x-media-tracker.thegamesdb": { settings: { api_key: "new-key" } },
-      "x-media-tracker.steam": { settings: { profile: "76561197960287930", auto_import: true } },
+      "x-games.rawg": { settings: { api_key: "rawg-key" } },
+      "x-games.igdb": { settings: { client_id: "twitch-app" } },
+      "x-games.thegamesdb": { settings: { api_key: "new-key" } },
+      "x-games.steam": { settings: { profile: "76561197960287930", auto_import: true } },
     });
     expect(settings["games.last_steam_result"]).toBeUndefined();
     expect(settings["games.steam_sync_hours"]).toBeUndefined();
-    expect((settings.plugins as Record<string, unknown>)["x-media-tracker.itchio"]).toBeUndefined();
+    expect((settings.plugins as Record<string, unknown>)["x-games.itchio"]).toBeUndefined();
   });
 
   it("hide a catalogue's key from other programs and keep it when its settings are written back hidden", () => {
@@ -890,17 +890,17 @@ describe("catalogue plugins", () => {
     set_plugin_settings(methods, { rawg: { api_key: "rawg-key" }, igdb: { client_id: "twitch-app", client_secret: "twitch-secret" } });
 
     const hidden = methods.get_settings().plugins as Record<string, { settings: Record<string, string> }>;
-    expect(hidden["x-media-tracker.rawg"]!.settings.api_key).toBe(hidden_secret);
-    expect(hidden["x-media-tracker.igdb"]!.settings).toEqual({ client_id: "twitch-app", client_secret: hidden_secret });
+    expect(hidden["x-games.rawg"]!.settings.api_key).toBe(hidden_secret);
+    expect(hidden["x-games.igdb"]!.settings).toEqual({ client_id: "twitch-app", client_secret: hidden_secret });
 
-    methods.set_setting("plugins", { ...hidden, "x-media-tracker.rawg": { enabled: true, settings: { api_key: hidden_secret } } });
-    expect(methods.export_settings(true).settings.plugins).toMatchObject({ "x-media-tracker.rawg": { enabled: true, settings: { api_key: "rawg-key" } }, "x-media-tracker.igdb": { settings: { client_secret: "twitch-secret" } } });
+    methods.set_setting("plugins", { ...hidden, "x-games.rawg": { enabled: true, settings: { api_key: hidden_secret } } });
+    expect(methods.export_settings(true).settings.plugins).toMatchObject({ "x-games.rawg": { enabled: true, settings: { api_key: "rawg-key" } }, "x-games.igdb": { settings: { client_secret: "twitch-secret" } } });
   });
 
   it("leave a catalogue that is turned off out of search", async () => {
     const methods = open_methods();
     set_plugin_settings(methods, { thegamesdb: { api_key: "tgdb-key" } });
-    methods.set_setting("plugins", { ...(methods.get_settings().plugins as object), "x-media-tracker.thegamesdb": { enabled: false, settings: { api_key: "tgdb-key" } }, "x-media-tracker.rawg": { enabled: false } });
+    methods.set_setting("plugins", { ...(methods.get_settings().plugins as object), "x-games.thegamesdb": { enabled: false, settings: { api_key: "tgdb-key" } }, "x-games.rawg": { enabled: false } });
 
     const search = await methods.search_games("portal");
 

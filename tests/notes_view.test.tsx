@@ -9,10 +9,9 @@ import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
 
 import { bind_methods, open_store, type MediaMethods } from "../src/shared/store.ts";
 import { set_page_api } from "../src/web/api.ts";
-import { App } from "./media_pages.tsx";
+import { App } from "./games_pages.tsx";
 import { forget_page_plugins } from "../src/web/plugins.tsx";
 import { insert_games, type SampleGame } from "./games_sample.ts";
-import { seed_library } from "./library_sample.ts";
 
 // The page's calls answered by a real store on a throwaway database, as the desktop app would.
 function fake_page(games: SampleGame[] = [], seed: (database: DatabaseSync) => void = () => undefined): MediaMethods {
@@ -47,15 +46,11 @@ afterEach(() => {
 });
 
 describe("notes box", () => {
-  it("shows each kind's own notes on its page", async () => {
-    const store = fake_page([{ id: "title:portal 2", title: "Portal 2", status: "backlog" }], seed_library);
+  it("shows a game's own notes on its page", async () => {
+    const store = fake_page([{ id: "title:portal 2", title: "Portal 2", status: "backlog" }]);
     const [game] = store.list_games().games;
-    store.set_title_notes("tmdb:95396", "Rewatch with subtitles");
     store.set_game_notes(game!.id, "Finish the co-op campaign");
     render(<App />);
-
-    go("#/movies/title/tmdb%3A95396");
-    expect((await screen.findByRole("textbox", { name: "Notes" })).textContent).toContain("Rewatch with subtitles");
 
     go(`#/games/game/${encodeURIComponent(game!.id)}`);
     expect((await screen.findByText("Finish the co-op campaign")).closest("[role=textbox]")!.getAttribute("aria-label")).toBe("Notes");

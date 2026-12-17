@@ -1,24 +1,21 @@
-// X-Media-Tracker's work beside its calls, which the web server and the desktop daemon both run: the plugins installed
-// in their folder, the covers downloaded as their addresses change, the sources imported on their schedule and the
-// releases looked for by the authors and series followed. The server alone sends the book alerts, so each is sent once.
+// X-Games' work beside its calls, which the web server and the desktop daemon both run: the plugins installed in their
+// folder, the covers downloaded as their addresses change and the stores imported on their schedule.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { load_plugin_folder } from "@x-tech-laboratories/x-app/plugin_folder";
 import type { HostContext, HostServices } from "@x-tech-laboratories/x-app/app/services";
 
-import { keep_checking_releases } from "../shared/books/schedule.ts";
 import { cover_file_methods } from "../shared/cover_files.ts";
 import { keep_fetching_covers } from "../shared/covers.ts";
 import { use_folder_plugins, type MediaPluginApi } from "../shared/plugins/host.ts";
 import { keep_importing } from "../shared/sources/schedule.ts";
 import { app, type MediaMethods } from "../shared/store.ts";
-import { send_book_alerts } from "./book_alerts.ts";
 
 // ── Services ─────────────────────────────────────────────────────────────────
 
 export interface MediaServicesOptions {
-  // Whether the scheduled imports, release checks and cover downloads run; on unless false, as in a test.
+  // Whether the scheduled imports and cover downloads run; on unless false, as in a test.
   schedules?: boolean;
   // More work of the host's own, such as the daemon's reading of this computer's Steam categories, given the calls.
   more?: (methods: () => MediaMethods, announce: () => void) => (() => void)[];
@@ -49,8 +46,6 @@ export function media_services(options: MediaServicesOptions = {}): (context: Ho
     const stops: (() => void)[] = [];
     if (schedules) {
       stops.push(keep_importing(methods, announce));
-      // Each book found is announced once, by the server; a desktop only shows it.
-      stops.push(keep_checking_releases(methods, announce, context.kind === "server" ? () => send_book_alerts(methods()) : undefined));
       stops.push(...(options.more?.(methods, announce) ?? []));
     }
 

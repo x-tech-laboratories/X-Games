@@ -15,7 +15,7 @@ function key_field(hint: string): SettingField {
 }
 
 function catalog(id: string, name: string, description: string, settings: SettingField[] = []): PluginManifest {
-  return { id: `x-media-tracker.${id}`, name, version: app_info.version, app: app_info.id, description, settings };
+  return { id: `x-games.${id}`, name, version: app_info.version, app: app_info.id, description, settings };
 }
 
 // ── Catalogues ───────────────────────────────────────────────────────────────

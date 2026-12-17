@@ -3,9 +3,9 @@
 import { electron_builder_config } from '@x-tech-laboratories/x-app/config/electron_builder'
 
 export default electron_builder_config({
-  id: 'x-media-tracker',
-  name: 'X-Media-Tracker',
-  app_id: 'com.xtechlaboratories.xmediatracker',
-  comment: 'Movies, TV shows, books and games to watch, read and play',
-  categories: ['AudioVideo', 'Utility']
+  id: 'x-games',
+  name: 'X-Games',
+  app_id: 'com.xtechlaboratories.xgames',
+  comment: 'Games to play, with playtime, stores, launchers and collections',
+  categories: ['Utility']
 })
