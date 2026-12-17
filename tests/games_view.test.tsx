@@ -211,10 +211,10 @@ describe("games settings", () => {
     const dialog = screen.getByRole("dialog", { name: "RAWG" });
     const key = within(dialog).getByPlaceholderText("Paste your key") as HTMLInputElement;
     expect(key.type).toBe("password");
-    fireEvent.change(key, { target: { value: "rawg-key" } });
+    fireEvent.change(key, { target: { value: "rawg-k" } });
     await act(async () => void fireEvent.blur(key));
 
-    await waitFor(() => expect(store.export_settings(true).settings.plugins).toMatchObject({ "x-games.rawg": { settings: { api_key: "rawg-key" } } }));
+    await waitFor(() => expect(store.export_settings(true).settings.plugins).toMatchObject({ "x-games.rawg": { settings: { api_key: "rawg-k" } } }));
     expect(screen.getByRole("button", { name: "Open Wikidata" })).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
     expect(screen.getAllByText("No key").length).toBeGreaterThan(0);

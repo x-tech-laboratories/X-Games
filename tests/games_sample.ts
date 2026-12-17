@@ -31,8 +31,7 @@ function insert(database: DatabaseSync, table: string, row: Record<string, unkno
   database.prepare(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`).run(...(Object.values(row) as (string | number | null)[]));
 }
 
-// Portal 2 finished, Hades being played, Outer Wilds wanted, and their collections; history keeps them as one change,
-// as a store call would.
+// Portal 2 finished, Hades being played, Outer Wilds wanted, with their collections, as one history change.
 export function seed_games(database: DatabaseSync): void {
   database.exec("BEGIN");
   for (const game of games) insert(database, "games_games", game);

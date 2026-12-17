@@ -124,7 +124,7 @@ function open_methods(games: SampleGame[] = []) {
   return bind_methods(() => database, () => undefined);
 }
 
-// Sets catalogue plugins' settings, such as { rawg: { api_key: "rawg-key" } }, leaving the others' as they were.
+// Sets catalogue plugins' settings, such as { rawg: { api_key: "rawg-k" } }, leaving the others' as they were.
 function set_plugin_settings(methods: ReturnType<typeof open_methods>, settings: Record<string, Record<string, string | boolean>>): void {
   const records = (methods.get_settings().plugins ?? {}) as Record<string, { settings?: Record<string, string | boolean> }>;
   for (const [id, values] of Object.entries(settings)) records[`x-games.${id}`] = { ...records[`x-games.${id}`], settings: { ...records[`x-games.${id}`]?.settings, ...values } };
@@ -140,7 +140,7 @@ function requested(part: string): string[] {
 describe("adding a game", () => {
   it("links the catalogues through Wikidata and takes each one's best", async () => {
     const methods = open_methods();
-    set_plugin_settings(methods, { rawg: { api_key: "rawg-key" } });
+    set_plugin_settings(methods, { rawg: { api_key: "rawg-k" } });
     const added = await methods.add_game("steam", "620");
     expect(added).toEqual({ id: "rawg:portal-2", title: "Portal 2", existed: false });
     const game = methods.get_game("rawg:portal-2")!;
@@ -234,7 +234,7 @@ describe("IGDB, TheGamesDB, GOG and SteamGridDB", () => {
 
   it("searches IGDB and TheGamesDB with their keys, joining the same game and its platforms", async () => {
     const methods = open_methods();
-    set_plugin_settings(methods, { igdb: { client_id: "twitch-app", client_secret: "twitch-secret" }, thegamesdb: { api_key: "tgdb-key" } });
+    set_plugin_settings(methods, { igdb: { client_id: "twitch-app", client_secret: "tw-sec" }, thegamesdb: { api_key: "tgdb-k" } });
     const search = await methods.search_games("portal");
     expect(search.failures).toEqual(["RAWG: no key set", "MobyGames: no key set", "Giant Bomb: no key set"]);
     const [portal] = search.results;
@@ -247,7 +247,7 @@ describe("IGDB, TheGamesDB, GOG and SteamGridDB", () => {
 
   it("joins TheGamesDB's entries for each platform into one", async () => {
     const methods = open_methods();
-    set_plugin_settings(methods, { thegamesdb: { api_key: "tgdb-key" } });
+    set_plugin_settings(methods, { thegamesdb: { api_key: "tgdb-k" } });
     const search = await methods.search_games("portal");
     expect(search.results.filter((result) => result.thegamesdb_id)).toHaveLength(1);
     expect(search.results.find((result) => result.thegamesdb_id)!.platforms).toContain("PlayStation 3");
@@ -255,7 +255,7 @@ describe("IGDB, TheGamesDB, GOG and SteamGridDB", () => {
 
   it("adds a game from TheGamesDB and finds SteamGridDB's art by its title", async () => {
     const methods = open_methods();
-    set_plugin_settings(methods, { thegamesdb: { api_key: "tgdb-key" }, steamgriddb: { api_key: "sgdb-key" } });
+    set_plugin_settings(methods, { thegamesdb: { api_key: "tgdb-k" }, steamgriddb: { api_key: "sgdb-k" } });
     const added = await methods.add_game_from_link("https://thegamesdb.net/game.php?id=77");
     expect(added).toMatchObject({ id: "thegamesdb:77", title: "Lone Island" });
     expect(methods.get_game("thegamesdb:77")).toMatchObject({ steamgriddb_id: "900", overview: "A small game.", platforms: "PC", cover_url: "https://cdn2.steamgriddb.com/grid/lone.png" });
@@ -412,7 +412,7 @@ function itch_key(id: number, url: string, title: string, fields: Record<string,
 describe("itch.io", () => {
   function with_key() {
     const methods = open_methods();
-    set_plugin_settings(methods, { itchio: { api_key: "itch-key" } });
+    set_plugin_settings(methods, { itchio: { api_key: "itch-k" } });
     return methods;
   }
 
@@ -440,9 +440,9 @@ describe("itch.io", () => {
     expect(methods.get_game("itchio:maker/pocket-game")).toMatchObject({ owned_platforms: ["Android"] });
     expect(requested("owned-keys")).toHaveLength(3);
     // The key goes only in the header, never in an address.
-    expect(requested("itch-key")).toEqual([]);
+    expect(requested("itch-k")).toEqual([]);
     const headers = fetch_stub.mock.calls.map((call) => (call as unknown as [string, RequestInit])[1]?.headers as Record<string, string> | undefined);
-    expect(headers.some((each) => each?.Authorization === "Bearer itch-key")).toBe(true);
+    expect(headers.some((each) => each?.Authorization === "Bearer itch-k")).toBe(true);
   });
 
   it("gives a game already here its page and platforms, matched by title", async () => {
@@ -466,7 +466,7 @@ describe("itch.io", () => {
 
   it("refuses to import while its plugin is off", async () => {
     const methods = with_key();
-    methods.set_setting("plugins", { ...(methods.get_settings().plugins as object), "x-games.itchio": { enabled: false, settings: { api_key: "itch-key" } } });
+    methods.set_setting("plugins", { ...(methods.get_settings().plugins as object), "x-games.itchio": { enabled: false, settings: { api_key: "itch-k" } } });
     await expect(methods.import_itchio_library()).rejects.toThrow("The itch.io plugin is off");
   });
 
@@ -753,7 +753,7 @@ describe("the IGDB export import", () => {
 describe("merging games", () => {
   it("gives each catalogue's own answer in a game's shape", async () => {
     const methods = open_methods();
-    set_plugin_settings(methods, { rawg: { api_key: "rawg-key" } });
+    set_plugin_settings(methods, { rawg: { api_key: "rawg-k" } });
     await methods.add_game("steam", "620");
 
     const { answers } = await methods.lookup_game_sources("rawg:portal-2");
@@ -824,7 +824,7 @@ describe("cover", () => {
 describe("cover fallback", () => {
   it("takes the next catalogue's art when the best one does not load", async () => {
     const methods = open_methods();
-    set_plugin_settings(methods, { rawg: { api_key: "rawg-key" } });
+    set_plugin_settings(methods, { rawg: { api_key: "rawg-k" } });
     answers["rawg/shot.jpg"] = new Blob([new Uint8Array([1, 2, 3])], { type: "image/jpeg" });
     await methods.add_game("steam", "620");
     expect(methods.get_game("rawg:portal-2")!.cover_url).toBe("https://rawg/shot.jpg");
@@ -832,7 +832,7 @@ describe("cover fallback", () => {
 
   it("asks again on a refresh and keeps the best art once it loads", async () => {
     const methods = open_methods();
-    set_plugin_settings(methods, { rawg: { api_key: "rawg-key" } });
+    set_plugin_settings(methods, { rawg: { api_key: "rawg-k" } });
     answers["rawg/shot.jpg"] = new Blob([new Uint8Array([1, 2, 3])], { type: "image/jpeg" });
     await methods.add_game("steam", "620");
     answers["shared.akamai.steamstatic.com/store_item_assets/steam/apps/620/abc/library_capsule_2x.jpg"] = new Blob([new Uint8Array([4])], { type: "image/jpeg" });
@@ -859,7 +859,7 @@ describe("catalogue plugins", () => {
     const database = new DatabaseSync(":memory:");
     open_store(database);
     const methods = bind_methods(() => database, () => undefined);
-    methods.set_setting("games.rawg_api_key", " rawg-key ");
+    methods.set_setting("games.rawg_api_key", " rawg-k ");
     methods.set_setting("games.igdb_client_id", "twitch-app");
     methods.set_setting("games.thegamesdb_api_key", "old-key");
     methods.set_setting("games.steam_id", "76561197960287930");
@@ -875,7 +875,7 @@ describe("catalogue plugins", () => {
     expect(settings["games.igdb_client_id"]).toBeUndefined();
     expect(settings["games.thegamesdb_api_key"]).toBeUndefined();
     expect(methods.export_settings(true).settings.plugins).toMatchObject({
-      "x-games.rawg": { settings: { api_key: "rawg-key" } },
+      "x-games.rawg": { settings: { api_key: "rawg-k" } },
       "x-games.igdb": { settings: { client_id: "twitch-app" } },
       "x-games.thegamesdb": { settings: { api_key: "new-key" } },
       "x-games.steam": { settings: { profile: "76561197960287930", auto_import: true } },
@@ -887,20 +887,20 @@ describe("catalogue plugins", () => {
 
   it("hide a catalogue's key from other programs and keep it when its settings are written back hidden", () => {
     const methods = open_methods();
-    set_plugin_settings(methods, { rawg: { api_key: "rawg-key" }, igdb: { client_id: "twitch-app", client_secret: "twitch-secret" } });
+    set_plugin_settings(methods, { rawg: { api_key: "rawg-k" }, igdb: { client_id: "twitch-app", client_secret: "tw-sec" } });
 
     const hidden = methods.get_settings().plugins as Record<string, { settings: Record<string, string> }>;
     expect(hidden["x-games.rawg"]!.settings.api_key).toBe(hidden_secret);
     expect(hidden["x-games.igdb"]!.settings).toEqual({ client_id: "twitch-app", client_secret: hidden_secret });
 
     methods.set_setting("plugins", { ...hidden, "x-games.rawg": { enabled: true, settings: { api_key: hidden_secret } } });
-    expect(methods.export_settings(true).settings.plugins).toMatchObject({ "x-games.rawg": { enabled: true, settings: { api_key: "rawg-key" } }, "x-games.igdb": { settings: { client_secret: "twitch-secret" } } });
+    expect(methods.export_settings(true).settings.plugins).toMatchObject({ "x-games.rawg": { enabled: true, settings: { api_key: "rawg-k" } }, "x-games.igdb": { settings: { client_secret: "tw-sec" } } });
   });
 
   it("leave a catalogue that is turned off out of search", async () => {
     const methods = open_methods();
-    set_plugin_settings(methods, { thegamesdb: { api_key: "tgdb-key" } });
-    methods.set_setting("plugins", { ...(methods.get_settings().plugins as object), "x-games.thegamesdb": { enabled: false, settings: { api_key: "tgdb-key" } }, "x-games.rawg": { enabled: false } });
+    set_plugin_settings(methods, { thegamesdb: { api_key: "tgdb-k" } });
+    methods.set_setting("plugins", { ...(methods.get_settings().plugins as object), "x-games.thegamesdb": { enabled: false, settings: { api_key: "tgdb-k" } }, "x-games.rawg": { enabled: false } });
 
     const search = await methods.search_games("portal");
 
