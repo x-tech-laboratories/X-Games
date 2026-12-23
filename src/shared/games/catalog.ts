@@ -143,18 +143,22 @@ export function names_of(value: unknown, field = "name"): string {
   return [...new Set(list_of(value).map((each) => text_of(each[field])).filter(Boolean))].join(", ");
 }
 
-// HTML as plain text, keeping paragraph breaks.
+// Text with every tag removed, repeating until nothing changes, so no tag is ever left.
+export function without_tags(html: string): string {
+  let text = html;
+  for (let before = ""; text !== before; ) {
+    before = text;
+    text = text.replace(/<[^>]*>/g, "");
+  }
+  return text;
+}
+
+const plain_entities: Record<string, string> = { "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&#039;": "'", "&apos;": "'" };
+
+// HTML as plain text, keeping paragraph breaks; entities are read in one pass, so "&amp;lt;" stays "&lt;".
 export function plain_text(html: string): string {
-  return html
-    .replace(/<\s*br\s*\/?>/gi, "\n")
-    .replace(/<\/\s*(p|div|li|h\d)\s*>/gi, "\n\n")
-    .replace(/<[^>]*>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#0?39;|&apos;/g, "'")
+  return without_tags(html.replace(/<\s*br\s*\/?>/gi, "\n").replace(/<\/\s*(p|div|li|h\d)\s*>/gi, "\n\n"))
+    .replace(/&(nbsp|amp|lt|gt|quot|#0?39|apos);/g, (entity) => plain_entities[entity]!)
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
