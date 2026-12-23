@@ -4,6 +4,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
+import { without_tags } from "./catalog.ts";
 import { built_in_statuses, clean_names, furthest_status, type GameStatus } from "./model.ts";
 
 // ── Shapes ───────────────────────────────────────────────────────────────────
@@ -22,9 +23,7 @@ export interface IgdbGame {
 const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
 function text_of(html: string): string {
-  return html
-    .replace(/<\s*br\s*\/?>/gi, "\n")
-    .replace(/<[^>]*>/g, "")
+  return without_tags(html.replace(/<\s*br\s*\/?>/gi, "\n"))
     .replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (whole, name: string) => {
       if (name.startsWith("#x") || name.startsWith("#X")) return String.fromCodePoint(Number.parseInt(name.slice(2), 16));
       if (name.startsWith("#")) return String.fromCodePoint(Number(name.slice(1)));

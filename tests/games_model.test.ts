@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { empty_game, join_results, merge_games, same_game, title_words } from "../src/shared/games/catalog.ts";
+import { empty_game, join_results, merge_games, plain_text, same_game, title_words, without_tags } from "../src/shared/games/catalog.ts";
 import {
   built_in_statuses,
   clean_game_statuses,
@@ -158,6 +158,18 @@ describe("joining catalogue answers", () => {
   });
 });
 
+describe("catalogue descriptions as plain text", () => {
+  it("keeps paragraph breaks and reads each entity once", () => {
+    expect(plain_text("<p>Tom &amp; Jerry</p><p>One<br>Two</p>")).toBe("Tom & Jerry\n\nOne\nTwo");
+    expect(plain_text("Write &amp;lt;b&amp;gt; for bold, &quot;it&#39;s&quot;&nbsp;fine")).toBe('Write &lt;b&gt; for bold, "it\'s" fine');
+  });
+
+  it("leaves no tag, but keeps a < that opens none", () => {
+    expect(without_tags("x <<b>script>alert(1)</script> y")).toBe("x script>alert(1) y");
+    expect(plain_text("<i>3</i> > 2 and 1 < 2")).toBe("3 > 2 and 1 < 2");
+  });
+});
+
 describe("the Games library", () => {
   const games = [
     game({ id: "a", title: "Hades", status: "currently_playing", owned_platforms: ["PC", "Nintendo Switch"], owned_stores: ["Steam", "Nintendo eShop"], collection_ids: ["c1"], playtime_minutes: 600, rating: 9 }),
@@ -240,6 +252,11 @@ describe("IGDB's data export", () => {
       ["Tom & Jerry", "backlog"],
     ]);
     expect(games[0]).toMatchObject({ rating: 9, review: "Brilliant\n\nThink with portals.", platforms: ["PC"], collections: ["Couch co-op"] });
+  });
+
+  it("reads a review with no tag left in it, and its entities once", () => {
+    const review = `<h2>Reviews</h2><table><tr><th>Game</th><th>Text/Video</th></tr><tr><td>Portal 2</td><td><b>Great</b><<i>br> &amp;lt;3</td></tr></table>`;
+    expect(read_igdb_export(review)[0]?.review).toBe("Greatbr> &lt;3");
   });
 
   it("reads a page that is not an export as no games", () => {
