@@ -2,6 +2,8 @@
 
 <a href="https://liberapay.com/BeatLink/donate"><img alt="Donate using Liberapay" src="https://liberapay.com/assets/widgets/donate.svg"></a> <a href="https://ko-fi.com/I4V52ANK6N"><img alt="Support me on Ko-fi" src="https://ko-fi.com/img/githubbutton_sm.svg"></a>
 
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/x-tech-laboratories/X-Games"><img alt="Get it on Obtainium" src="https://x-tech-laboratories.github.io/obtainium.png" height="48"></a>
+
 Games: what you want to play, are playing and have played, under statuses of your own, with ratings, reviews, playtime
 and the day last played, the platforms and stores you own each on, DLC under its game, the launchers that start it and
 your own collections. It runs as a web page served by your own server, as a desktop app and as an Android app; the
